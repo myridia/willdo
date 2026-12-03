@@ -10,6 +10,7 @@ import SwiftUI
 
 struct NoteView: View {
     @StateObject private var vm = NoteViewModel()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var search = ""
     @State private var showingNew = false
     @State private var deletedNotes: [Note] = []
@@ -50,12 +51,17 @@ struct NoteView: View {
                     }
                 }
                 ToolbarItem(placement: .navigationBarLeading) {
-                    NavigationLink(destination: SettingView()) {
+                    NavigationLink(destination: SettingView(vm: vm)) {
                         Image(systemName: "gearshape.fill")
                     }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     HStack(spacing: 12) {
+                        if vm.isSyncing {
+                            ProgressView()
+                                .scaleEffect(0.7)
+                                .accessibilityLabel("Syncing")
+                        }
                         if vm.pendingCount > 0 {
                             Text("\(vm.pendingCount)")
                                 .font(.caption2.weight(.bold))
@@ -90,6 +96,14 @@ struct NoteView: View {
                     NoteDetailView(vm: vm, note: nil)
                 }
                 .navigationViewStyle(.stack)
+            }
+            .task {
+                await vm.syncIfEnabled()
+            }
+            .onChange(of: scenePhase) { phase in
+                if phase == .active {
+                    Task { await vm.syncIfEnabled() }
+                }
             }
         }
     }

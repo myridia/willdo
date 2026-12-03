@@ -199,6 +199,35 @@ code {
   font-size: .9em;
 }
 
+.schema-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1.25rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: .92rem;
+}
+
+.schema-table th,
+.schema-table td {
+  padding: .6rem .8rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.schema-table th {
+  background: #eef2f8;
+  font-size: .8rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.schema-table tr:last-child td { border-bottom: 0; }
+.schema-table td:last-child { color: var(--muted); }
+
 .hint { color: var(--muted); font-size: .95rem; }
 
 footer {

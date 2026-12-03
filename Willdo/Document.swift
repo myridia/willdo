@@ -16,4 +16,13 @@ struct NoteDocument: Codable {
     var schema: Int
     var title: String
     var content: String
+    var updated_at: Int64?
+
+    enum CodingKeys: String, CodingKey {
+        case type
+        case schema
+        case title
+        case content
+        case updated_at
+    }
 }

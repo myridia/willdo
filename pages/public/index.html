@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>willdo — notes on iPhone and iPad</title>
-  <meta name="description" content="willdo is a small SwiftUI note-taking app for iPhone and iPad. Notes are stored locally in SQLite; CouchDB sync is planned.">
+  <meta name="description" content="willdo is a small SwiftUI note-taking app for iPhone and iPad. Notes are stored locally in SQLite and sync to CouchDB.">
   <link rel="icon" type="image/svg+xml" href="img/willdo.svg">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -17,6 +17,7 @@
     <nav>
       <a href="#features">Features</a>
       <a href="#status">Status</a>
+      <a href="#schema">Schema</a>
       <a href="#build">Build</a>
       <a href="https://github.com/veto8/willdo">GitHub</a>
     </nav>
@@ -26,14 +27,14 @@
     <section class="hero">
       <img class="hero-icon" src="img/willdo.svg" alt="willdo icon" width="132" height="132">
       <div class="hero-copy">
-        <p class="eyebrow">SwiftUI · iOS · SQLite</p>
+        <p class="eyebrow">SwiftUI · iOS · SQLite · CouchDB</p>
         <h1>willdo</h1>
         <p class="lead">
           A small note app for iPhone and iPad. Write a title and some text,
-          edit it later, search it, and delete it with a swipe. CouchDB sync is
-          the next step.
+          edit it later, search it, and delete it with a swipe. Notes live in
+          SQLite and sync to your own CouchDB server.
         </p>
-        <p class="badge">Prototype — local notes with edit, search and undo; sync is not implemented yet</p>
+        <p class="badge">Prototype — local notes with edit, search, undo and CouchDB sync</p>
         <div class="actions">
           <a class="button primary" href="https://github.com/veto8/willdo">View source</a>
           <a class="button" href="https://github.com/veto8/willdo#readme">README</a>
@@ -70,8 +71,16 @@
           <p>Notes live in <code>willdo8.sqlite</code> inside the app container. No account and no network are needed for local notes.</p>
         </article>
         <article>
-          <h3>CouchDB settings</h3>
-          <p>A settings screen stores host, user, password and a sync toggle. The sync code itself is not written yet.</p>
+          <h3>CouchDB sync</h3>
+          <p>Push pending documents with <code>_bulk_docs</code>, pull changes with <code>_changes?since=…</code>, and sync on launch, on returning to the foreground, or from Sync Now.</p>
+        </article>
+        <article>
+          <h3>Conflict handling</h3>
+          <p>Local edits are never overwritten by a pull. On a push conflict the newer <code>updated_at</code> wins; ties keep the local edit. Deletes stay as tombstones.</p>
+        </article>
+        <article>
+          <h3>Keychain password</h3>
+          <p>The CouchDB password is stored in the Keychain; host, database, user and the sync toggle stay in UserDefaults.</p>
         </article>
         <article>
           <h3>Native SwiftUI</h3>
@@ -91,17 +100,49 @@
             <li>Grouped list with search and relative dates</li>
             <li>Swipe to delete with Undo</li>
             <li>Read and write notes in SQLite</li>
+            <li>CouchDB push/pull with a stored <code>last_seq</code></li>
+            <li>Keychain password and a Sync Now screen</li>
           </ul>
         </div>
         <div>
           <h3>Not implemented yet</h3>
           <ul>
-            <li>CouchDB sync — the form saves values, nothing reads them</li>
+            <li>Background sync or a continuous changes feed</li>
+            <li>Field-level merge; conflicts are whole-document last-write-wins</li>
             <li>The App Store account promised in early drafts</li>
-            <li>App icon image, tests and CI</li>
+            <li>App icon image, tests and signed releases</li>
           </ul>
         </div>
       </div>
+    </section>
+
+    <section class="section" id="schema">
+      <h2>CouchDB document schema</h2>
+      <p class="lead">The database name is configurable (default <code>willdo</code>) and is created on the first sync if it does not exist. Each note is one CouchDB document:</p>
+      <pre><code>{
+  "_id": "8f14e45f-ceea-467f-a8e7-118c1e0e0f0f",
+  "_rev": "3-7a1d9c2b4e6f8a0c1d3e5f7a9b1c3d5e",
+  "type": "note",
+  "schema": 1,
+  "title": "Groceries",
+  "content": "Milk\neggs\nbread",
+  "updated_at": 1733318400
+}</code></pre>
+      <table class="schema-table">
+        <thead>
+          <tr><th>Field</th><th>Type</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>_id</code></td><td>string</td><td>Document id. App-created notes use a lowercase UUID.</td></tr>
+          <tr><td><code>_rev</code></td><td>string</td><td>CouchDB revision, assigned by the server.</td></tr>
+          <tr><td><code>type</code></td><td>string</td><td>Document kind. Currently only <code>note</code>; future types add values, not tables.</td></tr>
+          <tr><td><code>schema</code></td><td>integer</td><td>Body schema version, currently <code>1</code>.</td></tr>
+          <tr><td><code>title</code></td><td>string</td><td>Display title, filled from the first non-empty content line when left blank.</td></tr>
+          <tr><td><code>content</code></td><td>string</td><td>Note body, plain text with <code>\n</code> line breaks.</td></tr>
+          <tr><td><code>updated_at</code></td><td>integer</td><td>Unix seconds, used by the conflict rule.</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">A deletion is a tombstone, not a real delete: <code>{"_id":"…","_rev":"…","_deleted":true}</code>. Push sends <code>_bulk_docs</code>, pull reads <code>_changes?include_docs=true&amp;since={last_seq}</code>, and the opaque sequence is stored in <code>sync_state</code>.</p>
     </section>
 
     <section class="section" id="build">
@@ -111,7 +152,7 @@ cd willdo
 ./ask.sh          # task 1: check Xcode, simulators and sqlite3
                   # task 5: build the simulator app
                   # task 8: build, install and launch it</code></pre>
-      <p class="hint">Requires macOS with Xcode 15.2 or newer and an iOS simulator runtime. Simulator builds need no signing; device builds use your own team.</p>
+      <p class="hint">Requires macOS with Xcode 15.2 or newer and an iOS simulator runtime. Simulator builds need no signing; device builds use your own team. GitHub Actions runs the same build plus an unsigned IPA on every push to <code>main</code>.</p>
     </section>
   </main>
 
