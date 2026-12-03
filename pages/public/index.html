@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>willdo — notes on iPhone and iPad</title>
+  <meta name="description" content="willdo is a small SwiftUI note-taking app for iPhone and iPad. Notes are stored locally in SQLite; CouchDB sync is planned.">
+  <link rel="icon" type="image/svg+xml" href="img/willdo.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">
+      <img src="img/willdo.svg" alt="" width="36" height="36">
+      <span>willdo</span>
+    </a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#status">Status</a>
+      <a href="#build">Build</a>
+      <a href="https://github.com/veto8/willdo">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img class="hero-icon" src="img/willdo.svg" alt="willdo icon" width="132" height="132">
+      <div class="hero-copy">
+        <p class="eyebrow">SwiftUI · iOS · SQLite</p>
+        <h1>willdo</h1>
+        <p class="lead">
+          A small note app for iPhone and iPad. Write a title and some text,
+          keep it on the device, delete it with a swipe. CouchDB sync is the
+          next step.
+        </p>
+        <p class="badge">Prototype — local notes work, sync is not implemented yet</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/veto8/willdo">View source</a>
+          <a class="button" href="https://github.com/veto8/willdo#readme">README</a>
+          <a class="button" href="#status">What works</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <h2>What it does</h2>
+      <div class="cards">
+        <article>
+          <h3>Notes with a title</h3>
+          <p>Write a title and a body. Leave the title empty and the first line of the body becomes the title, cut to 25 characters.</p>
+        </article>
+        <article>
+          <h3>Read and add</h3>
+          <p>Notes are loaded from SQLite when the app starts. Tap a note in the list to load its content into the editor.</p>
+        </article>
+        <article>
+          <h3>Swipe to delete</h3>
+          <p>Remove a note from the list with a swipe. The row is deleted from the local database.</p>
+        </article>
+        <article>
+          <h3>Local SQLite storage</h3>
+          <p>Notes live in <code>willdo8.sqlite</code> inside the app container. No account and no network are needed for local notes.</p>
+        </article>
+        <article>
+          <h3>CouchDB settings</h3>
+          <p>A settings screen stores host, user, password and a sync toggle. The sync code itself is not written yet.</p>
+        </article>
+        <article>
+          <h3>Native SwiftUI</h3>
+          <p>One Xcode target for iPhone and iPad with automatic signing. No third-party UI framework is actually used.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="status">
+      <h2>Status</h2>
+      <div class="split">
+        <div>
+          <h3>Works today</h3>
+          <ul>
+            <li>Add a note with title and content</li>
+            <li>Read notes from SQLite on launch</li>
+            <li>Tap a note to load it into the editor</li>
+            <li>Swipe to delete a note</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Not implemented yet</h3>
+          <ul>
+            <li>CouchDB sync — the form saves values, nothing reads them</li>
+            <li>The App Store account promised in early drafts</li>
+            <li>App icon image, tests and CI</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="build">
+      <h2>Build it</h2>
+      <pre><code>git clone https://github.com/veto8/willdo.git
+cd willdo
+./ask.sh          # task 1: check Xcode, simulators and sqlite3
+                  # task 5: build the simulator app
+                  # task 8: build, install and launch it</code></pre>
+      <p class="hint">Requires macOS with Xcode 15.2 or newer and an iOS simulator runtime. Simulator builds need no signing; device builds use your own team.</p>
+    </section>
+  </main>
+
+  <footer>
+    willdo · <a href="https://github.com/veto8/willdo">veto8/willdo</a>
+  </footer>
+</body>
+</html>

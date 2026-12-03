@@ -6,11 +6,9 @@
 //
 
 import Foundation
-import SwiftUI
 
-struct Note: Identifiable,Codable {
-    var id  = UUID()
-    var title : String
+struct Note: Identifiable {
+    var id: String
+    var title: String
     var content: String
-  
 }

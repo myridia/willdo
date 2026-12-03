@@ -25,10 +25,17 @@ pick_sim() {
     return 0
   fi
 
-  booted=$(xcrun simctl list devices booted 2>/dev/null | awk -F'[()]' '/iPhone/ {gsub(/ /, "", $2); print $2; exit}')
-  if [ -n "$booted" ]; then
-    printf '%s' "$booted"
-    return 0
+  if have xcodebuild; then
+    destinations=$(xcodebuild -project "$PROJECT" -scheme "$SCHEME" -showdestinations 2>&1 \
+      | sed -n 's/.*platform:iOS Simulator, id:\([^,]*\),.*/\1/p' \
+      | grep -v '^dvtdevice-')
+    booted=$(xcrun simctl list devices booted 2>/dev/null | awk -F'[()]' '/iPhone/ {gsub(/ /, "", $2); print $2; exit}')
+    for udid in $booted $destinations; do
+      if printf '%s\n' "$destinations" | grep -qx "$udid"; then
+        printf '%s' "$udid"
+        return 0
+      fi
+    done
   fi
 
   xcrun simctl list devices available 2>/dev/null | awk -F'[()]' '/iPhone/ {gsub(/ /, "", $2); print $2; exit}'

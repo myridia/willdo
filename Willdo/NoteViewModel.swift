@@ -10,236 +10,132 @@ import SQLite3
 
 class NoteViewModel: ObservableObject {
     @Published var notes: [Note] = []
-    @Published var content: String = "aaa"
-    var db : OpaquePointer?
-    var path : String = "willdo8.sqlite"
-    init(){
+    var db: OpaquePointer?
+    var path: String = "willdo8.sqlite"
+
+    init() {
         self.db = createDB()
         self.createTable()
-        // self.insertData(_id:"idididididid",_rev:"revrev",doc:"dockdock")
         self.read()
-        
-        
-        let defaults = UserDefaults.standard
-        defaults.set("foo", forKey: "mykey")
-        let foo = defaults.string(forKey: "mykey")
-        //print(foo!)
-        
     }
-    //https://www.wepstech.com/sqlite-in-ios-with-swift-5/
+
     func createDB() -> OpaquePointer? {
-        
         let filePath = try! FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: false).appendingPathExtension(path)
-        
-        var db : OpaquePointer? = nil
-        
+        var db: OpaquePointer? = nil
         if sqlite3_open(filePath.path, &db) != SQLITE_OK {
             print("There is error in creating DB")
             return nil
-        }else {
-            print("Database has been created with path \(path)")
-           // print(filePath.path)
-            return db
         }
+        print("Database has been created with path \(path)")
+        return db
     }
-    
-    func createTable()  {
-        let query = "CREATE TABLE IF NOT EXISTS willdo(id INTEGER PRIMARY KEY AUTOINCREMENT, _id TEXT, _rev TEXT, doc TEXT);"
-        var statement : OpaquePointer? = nil
-        
-        if sqlite3_prepare_v2(self.db, query, -1, &statement, nil) == SQLITE_OK {
-            if sqlite3_step(statement) == SQLITE_DONE {
-                print("Table creation success")
-                
-            }else {
-                print("Table creation fail")
+
+    func execute(_ query: String) {
+        var statement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            if sqlite3_step(statement) != SQLITE_DONE {
+                print("statement failed")
             }
         } else {
-            print("Prepration fail")
+            print("preparation failed")
         }
+        sqlite3_finalize(statement)
     }
-    
-    
-    func insert_data(_id:String,_rev:String,doc:String) {
-        let query = "INSERT INTO willdo (_id, _rev, doc) VALUES (?,?,?);"
-        
-        var statement : OpaquePointer? = nil
-        
-        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK{
-            
-            sqlite3_bind_text(statement, 1, (_id as NSString).utf8String, -1, nil)
-            sqlite3_bind_text(statement, 2, (_rev as NSString).utf8String, -1, nil)
-            sqlite3_bind_text(statement, 3, (doc as NSString).utf8String, -1, nil)
-            
-            if sqlite3_step(statement) == SQLITE_DONE {
-                print("Data inserted success")
-            }else {
+
+    func createTable() {
+        execute("""
+        CREATE TABLE IF NOT EXISTS documents(
+          _id TEXT PRIMARY KEY,
+          _rev TEXT,
+          type TEXT NOT NULL,
+          doc TEXT NOT NULL,
+          seq INTEGER,
+          pending INTEGER NOT NULL DEFAULT 0,
+          deleted INTEGER NOT NULL DEFAULT 0,
+          updated_at INTEGER NOT NULL
+        );
+        """)
+        execute("CREATE INDEX IF NOT EXISTS documents_type ON documents(type, deleted);")
+        execute("DROP TABLE IF EXISTS willdo;")
+    }
+
+    func insert_note(id: String, title: String, content: String, pending: Bool) {
+        let note = NoteDocument(type: "note", schema: 1, title: title, content: content)
+        guard let data = try? JSONEncoder().encode(note),
+              let doc = String(data: data, encoding: .utf8) else {
+            print("cannot encode note")
+            return
+        }
+        let query = "INSERT OR REPLACE INTO documents (_id, _rev, type, doc, seq, pending, deleted, updated_at) VALUES (?,?,?,?,?,?,?,?);"
+        var statement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            sqlite3_bind_text(statement, 1, (id as NSString).utf8String, -1, nil)
+            sqlite3_bind_text(statement, 2, ("" as NSString).utf8String, -1, nil)
+            sqlite3_bind_text(statement, 3, ("note" as NSString).utf8String, -1, nil)
+            sqlite3_bind_text(statement, 4, (doc as NSString).utf8String, -1, nil)
+            sqlite3_bind_null(statement, 5)
+            sqlite3_bind_int(statement, 6, pending ? 1 : 0)
+            sqlite3_bind_int(statement, 7, 0)
+            sqlite3_bind_int64(statement, 8, Int64(Date().timeIntervalSince1970))
+            if sqlite3_step(statement) != SQLITE_DONE {
                 print("Data is not inserted in table")
             }
         } else {
             print("Query is not as per requirement")
         }
-        
+        sqlite3_finalize(statement)
     }
 
     func read() {
-        let query = "SELECT _id,_rev, doc FROM willdo;"
-        var statement : OpaquePointer? = nil
-        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK{
-            while sqlite3_step(statement) == SQLITE_ROW {
-            
-                var _id = "";
-                if (sqlite3_column_type(statement, 2) != SQLITE_NULL) {
-                     _id = String(describing: String(cString: sqlite3_column_text(statement, 0)))
+        notes.removeAll()
+        let query = "SELECT _id, doc FROM documents WHERE type='note' AND deleted=0 ORDER BY updated_at DESC;"
+        var statement: OpaquePointer? = nil
+        guard sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK else { return }
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let idText = sqlite3_column_text(statement, 0),
+                  let docText = sqlite3_column_text(statement, 1) else { continue }
+            let id = String(cString: idText)
+            let doc = String(cString: docText)
+            guard let data = doc.data(using: .utf8),
+                  let note = try? JSONDecoder().decode(NoteDocument.self, from: data) else { continue }
+            notes.append(Note(id: id, title: note.title, content: note.content))
+        }
+        sqlite3_finalize(statement)
+    }
 
-                }
-              var _rev = "";
-                if (sqlite3_column_type(statement, 2) != SQLITE_NULL) {
-                     _rev = String(describing: String(cString: sqlite3_column_text(statement, 1)))
-                }
-              var doc = "";
-              if (sqlite3_column_type(statement, 2) != SQLITE_NULL) {
-                doc = String(describing: String(cString: sqlite3_column_text(statement, 2)))
-              }
-                
-                notes.append(Note(title: _id, content: doc ))
-            }
-        }
-    }
-    
-    /*
-    func getById(id:Int) -> String {
-        //var notes: [Note] = []
-        
-        
-        // var mainList = [DBGrade]()
-        
-        let query = "SELECT _id, doc, _date FROM willdo;"
-        var statement : OpaquePointer? = nil
-        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK{
-            while sqlite3_step(statement) == SQLITE_ROW {
-                
-                let _id = String(describing: String(cString: sqlite3_column_text(statement, 0)))
-                //  let _rev = String(describing: String(cString: sqlite3_column_text(statement, 1)))
-                let doc = String(describing: String(cString: sqlite3_column_text(statement, 1)))
-                let _date = String(describing: String(cString: sqlite3_column_text(statement, 2)))
-               // let date = Integer(
-                notes.append(Note(title: _id, content: doc))
-                
-                
-            }
-        }
-        return "hello"
-        
-        
-    }
-     */
-    /*
-     func update(id : Int, name : String, result : String, avg : Int, list : [Grade]) {
-     let data = try! JSONEncoder().encode(list)
-     let listString = String(data: data, encoding: .utf8)
-     let query = "UPDATE grade SET name = '\(name)', result = '\(result)', avg = \(avg), list = '\(listString!)' WHERE id = \(id);"
-     var statement : OpaquePointer? = nil
-     if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK{
-     if sqlite3_step(statement) == SQLITE_DONE {
-     print("Data updated success")
-     }else {
-     print("Data is not updated in table")
-     }
-     }
-     }
-     */
-    func delete(_id : String) {
-        let query = "DELETE FROM willdo where _id ='\(_id)'"
-        //print(query)
-        var statement : OpaquePointer? = nil
-        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK{
-            if sqlite3_step(statement) == SQLITE_DONE {
-                print("Data delete success")
-            }else {
+    func mark_deleted(_ id: String) {
+        let query = "UPDATE documents SET deleted=1, pending=1, updated_at=? WHERE _id=?;"
+        var statement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            sqlite3_bind_int64(statement, 1, Int64(Date().timeIntervalSince1970))
+            sqlite3_bind_text(statement, 2, (id as NSString).utf8String, -1, nil)
+            if sqlite3_step(statement) != SQLITE_DONE {
                 print("Data is not deleted in table")
             }
         }
+        sqlite3_finalize(statement)
     }
-    
 
-
-    
-    func add_note(_ title:String,_ content:String) {
-      //  var _date = "1"
-        if content != "" {
-            var title = title
-            if title == "" {
-                //  https://www.zerotoappstore.com/how-to-split-a-string-in-swift-with-examples.html
-                let a = content.components(separatedBy: "\n")
-                if a[0].count > 25 {
-                    //let slice = content[0..<50]
-                    let indexFrom = a[0].startIndex
-                    let indexTo = a[0].index(a[0].startIndex, offsetBy:25)
-                    let substring = a[0][indexFrom..<indexTo]
-                    title = String(substring) + "..."
-                    
-                }
-                else {
-                    title = a[0]
-                    
-                }
-                
-                
+    func add_note(_ title: String, _ content: String) {
+        if content == "" { return }
+        var title = title
+        if title == "" {
+            let first = content.components(separatedBy: "\n")[0]
+            if first.count > 25 {
+                let end = first.index(first.startIndex, offsetBy: 25)
+                title = String(first[..<end]) + "..."
+            } else {
+                title = first
             }
-            print("...add note")
-            let _note: Note = Note(title: title, content:content)
-            notes.append(_note)
-            
-            let doc:String =  self.s2j(_note)
-            print(doc)
-            
-            let sdoc:Note =  self.j2s(doc:doc)
-            print(sdoc)
-            
-            self.insert_data(_id:title, _rev:"", doc:content)
-            
         }
-        
+        let id = UUID().uuidString.lowercased()
+        insert_note(id: id, title: title, content: content, pending: true)
+        notes.insert(Note(id: id, title: title, content: content), at: 0)
     }
-    
+
     func delete_item(at id: IndexSet) {
-        //print(self.notes[id.first!].title)
-        self.delete(_id: self.notes[id.first!].title)
-        self.notes.remove(atOffsets: id)
-        //self.listItems.remove(atOffsets: indexSet)
+        guard let index = id.first, notes.indices.contains(index) else { return }
+        mark_deleted(notes[index].id)
+        notes.remove(atOffsets: id)
     }
-    
-    func s2j(_ note:Note)->String {
-        var json_string = ""
-        do {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = .prettyPrinted
-            let json_data = try encoder.encode(note)
-            json_string = String(data: json_data, encoding: .utf8) ?? ""
-        } catch {
-            print("...error encoding")
-        }
-            return json_string
-    }
-    
-    func j2s(doc:String)->Note {
-
-        var note: Note = Note(title: "failed", content:"failed")
-        let _data =  doc.data(using: .utf8)!
-
-        do {
-            let decoder = JSONDecoder()
-            note = try decoder.decode(Note.self,from: _data)
-  
-        } catch {
-            print("...error decoding")
-        }
-        
-        return note;
-        
-    }
-    
-  
 }
-
