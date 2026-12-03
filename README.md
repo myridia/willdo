@@ -6,18 +6,24 @@ A small note-taking app for iPhone and iPad, written in SwiftUI. Notes have a
 title and content, are stored locally in SQLite, and a settings screen holds the
 connection details for a CouchDB server.
 
-**Status: early prototype.** Local add / read / delete works. CouchDB sync and
+**Status: early prototype.** Local create / edit / delete works. CouchDB sync and
 the "free account with App Store purchase" promised in earlier versions of this
 README are **not implemented yet** — the settings form only persists values.
 
 ## Features
 
-- Add a note with title and content. The title is optional; when empty it is
-  taken from the first line of the content, cut to 25 characters.
-- Tap a note in the list to load its content into the editor.
-- Swipe to delete a note; the document is marked deleted for sync, not removed.
-- Settings form for hostname, username, password and a sync toggle, stored with
-  `@AppStorage` (UserDefaults).
+- Create a note with title and content. The title is optional; when empty it is
+  taken from the first non-empty line of the content, cut to 25 characters.
+- Browse notes grouped into Today / This Week / Earlier, each row showing the
+  title, a body snippet and a relative date.
+- Tap a note to edit its title and body; Save updates the existing document.
+- Search filters notes by title and content.
+- A toolbar badge shows how many notes are waiting to sync (every local change is
+  `pending` until sync clears it).
+- Swipe to delete a note, with an Undo banner; the document is marked deleted
+  for sync, not removed.
+- Settings form for hostname, username, password (secure field) and a sync
+  toggle, stored with `@AppStorage` (UserDefaults).
 
 ## Requirements
 
@@ -68,9 +74,9 @@ There are no tests.
 | Path | Purpose |
 |------|---------|
 | `Willdo/WilldoApp.swift` | `@main` entry point, shows `NoteView` |
-| `Willdo/NoteView.swift` | Main screen: note list, editor, title field, add button |
-| `Willdo/NoteViewModel.swift` | SQLite document store, in-memory `notes`, title fallback |
-| `Willdo/SettingView.swift` | CouchDB connection form (`@AppStorage`) |
+| `Willdo/NoteView.swift` | Note list, search, toolbar, undo banner, detail editor |
+| `Willdo/NoteViewModel.swift` | SQLite document store, add/update/delete/restore, pending count, title fallback |
+| `Willdo/SettingView.swift` | CouchDB connection form (`@AppStorage`, `SecureField`) |
 | `Willdo/Note.swift` | `Note` UI model: `String` id, `title`, `content` |
 | `Willdo/Document.swift` | `Document` sync row and `NoteDocument` JSON body |
 | `Willdo/NotesViewModel.swift` | Empty placeholder, not part of the Xcode target |
@@ -106,8 +112,6 @@ There are no tests.
   no effect until it is added to `project.pbxproj`.
 - The `aheze/Setting` Swift package is declared in the project but not linked to
   the target, so it is unused.
-- No update path: tapping a note loads its content, and Add always creates a new
-  note instead of editing the selected one.
 - No tests, no CI, and the app icon set has no image assigned yet.
 
 ## App page

@@ -30,10 +30,10 @@
         <h1>willdo</h1>
         <p class="lead">
           A small note app for iPhone and iPad. Write a title and some text,
-          keep it on the device, delete it with a swipe. CouchDB sync is the
-          next step.
+          edit it later, search it, and delete it with a swipe. CouchDB sync is
+          the next step.
         </p>
-        <p class="badge">Prototype — local notes work, sync is not implemented yet</p>
+        <p class="badge">Prototype — local notes with edit, search and undo; sync is not implemented yet</p>
         <div class="actions">
           <a class="button primary" href="https://github.com/veto8/willdo">View source</a>
           <a class="button" href="https://github.com/veto8/willdo#readme">README</a>
@@ -47,15 +47,23 @@
       <div class="cards">
         <article>
           <h3>Notes with a title</h3>
-          <p>Write a title and a body. Leave the title empty and the first line of the body becomes the title, cut to 25 characters.</p>
+          <p>Write a title and a body. Leave the title empty and the first non-empty line of the body becomes the title, cut to 25 characters.</p>
         </article>
         <article>
-          <h3>Read and add</h3>
-          <p>Notes are loaded from SQLite when the app starts. Tap a note in the list to load its content into the editor.</p>
+          <h3>Create and edit</h3>
+          <p>Tap a note to open the full editor, change the title or body, then Save. New notes open from the + button.</p>
+        </article>
+        <article>
+          <h3>Grouped list</h3>
+          <p>Notes are grouped into Today, This Week and Earlier, showing the title, a body snippet and a relative date. A toolbar badge shows notes waiting to sync.</p>
+        </article>
+        <article>
+          <h3>Search</h3>
+          <p>Filter notes by title and content from the search field at the top of the list.</p>
         </article>
         <article>
           <h3>Swipe to delete</h3>
-          <p>Remove a note from the list with a swipe. The row is deleted from the local database.</p>
+          <p>Remove a note with a swipe. The document is marked deleted for sync, and an Undo banner restores it.</p>
         </article>
         <article>
           <h3>Local SQLite storage</h3>
@@ -78,10 +86,11 @@
         <div>
           <h3>Works today</h3>
           <ul>
-            <li>Add a note with title and content</li>
-            <li>Read notes from SQLite on launch</li>
-            <li>Tap a note to load it into the editor</li>
-            <li>Swipe to delete a note</li>
+            <li>Create a note with title and content</li>
+            <li>Edit an existing note and Save</li>
+            <li>Grouped list with search and relative dates</li>
+            <li>Swipe to delete with Undo</li>
+            <li>Read and write notes in SQLite</li>
           </ul>
         </div>
         <div>

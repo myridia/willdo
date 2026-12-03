@@ -7,53 +7,41 @@
 
 import SwiftUI
 
-
 struct SettingView: View {
-    @ObservedObject var vm = NoteViewModel()
-    @State private var title = ""
-    @State private var content = ""
-    @State private var isActive = false
-
     @AppStorage("host") var host = ""
     @AppStorage("user") var user = ""
     @AppStorage("password") var password = ""
-    @AppStorage("couchdb") var couchdb = false
     @AppStorage("sync_data") var sync_data = false
-   // @AppStorage("userInput") var sync_data = ""
-    @AppStorage("languageIndex") var languageIndex = 0
-    //@State private var username = ""
-    //@State private var password = ""
-    @AppStorage("index") var index = 0
-    var body: some View {
-        NavigationView {
-            
-            //https://www.codespeedy.com/read-text-from-a-textfield-in-swiftui/
-            Form {
-                Section(header: Text("Sync Data to a CouchDB Server")) {
-                    
-                    Toggle("Sync Data", isOn: $sync_data)
-                    
-                    TextField("Hostnamee", text: $host)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                                           
-                    TextField("Username", text: $user)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                        
-                    
-                    TextField("Password", text: $password)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                        
-                  
-                }
-                
-              
-            }
-            
-            
-        }
-            }
-    
-    
-    
-}
 
+    var body: some View {
+        Form {
+            Section(
+                header: Text("CouchDB Server"),
+                footer: Text("Sync is not implemented yet. These values are stored locally.")
+            ) {
+                TextField("Hostname", text: $host)
+                    .textInputAutocapitalization(.never)
+                    .disableAutocorrection(true)
+                TextField("Username", text: $user)
+                    .textInputAutocapitalization(.never)
+                    .disableAutocorrection(true)
+                SecureField("Password", text: $password)
+            }
+
+            Section(header: Text("Sync")) {
+                Toggle("Sync Data", isOn: $sync_data)
+            }
+
+            Section(header: Text("Status")) {
+                HStack {
+                    Text("Status")
+                    Spacer()
+                    Text(sync_data ? "Waiting for sync code" : "Off")
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

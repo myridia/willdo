@@ -30,12 +30,15 @@ Agent rule: edit files only. Do not run `xcodebuild`, `swift`, `git`, or any
 
 ## Structure
 - `Willdo/WilldoApp.swift` — `@main`, window shows `NoteView`
-- `Willdo/NoteView.swift` — list, `TextEditor`, title `TextField`, add button,
-  swipe-to-delete, gear link to settings
+- `Willdo/NoteView.swift` — note list grouped Today/This Week/Earlier, search,
+  toolbar `+` and pending badge, swipe delete with Undo, and `NoteDetailView`
+  (add/edit + Save)
 - `Willdo/NoteViewModel.swift` — `ObservableObject`; opens `willdo8.sqlite`,
-  creates the `documents` table, reads notes
+  creates the `documents` table, add/update/delete/restore notes and publishes a
+  pending count
 - `Willdo/SettingView.swift` — CouchDB form bound to `@AppStorage` keys `host`,
-  `user`, `password`, `sync_data`; nothing consumes them
+  `user`, `password`, `sync_data`; password uses `SecureField`, nothing consumes
+  the values yet
 - `Willdo/Note.swift` — `Identifiable` UI model (`id: String`, `title`,
   `content`); `id` is the document `_id`
 - `Willdo/Document.swift` — `Document` sync row and `NoteDocument` JSON body
@@ -52,8 +55,11 @@ Agent rule: edit files only. Do not run `xcodebuild`, `swift`, `git`, or any
   (JSON body), `seq`, `pending`, `deleted`, `updated_at`.
 - A note is one document: `{"type":"note","schema":1,"title":"…","content":"…"}`.
   `Note` is only the UI decoding of that body; `id` is the `_id`.
-- Deletes are tombstones: `deleted=1, pending=1`; never remove the row. Unpushed
-  changes have `pending=1`; `seq` is for `_changes`.
+- Deletes are tombstones: `deleted=1, pending=1`; never remove the row. Undo
+  clears the tombstone and restores the original `updated_at`. Unpushed changes
+  have `pending=1`; `seq` is for `_changes`.
+- Edits call `update_note`, which rewrites `doc`, sets `pending=1` and bumps
+  `updated_at`; new notes get a lowercase UUID.
 - Before release (prototype/dev), schema changes are squashed into the baseline;
   no migration layer is kept. Once the app is in test or production, schema
   changes must ship as incremental migrations that preserve user data. The old
