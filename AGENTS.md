@@ -1,23 +1,53 @@
 # AGENTS.md — willdo
 
 ## What this is
-A simple note-taking app that supports creating, editing, and deleting notes with title and content. Notes can be synced to a CouchDB server.
+SwiftUI note-taking app for iPhone/iPad. Notes have a title and content and are
+stored locally in SQLite. A settings screen holds CouchDB connection details,
+but **no sync code exists yet** — treat sync as unbuilt.
 
 ## Stack
-- Frontend app (check for framework in source)
-- CouchDB (sync backend)
+- Swift 5.0, SwiftUI, iOS 15.1+ (project-level default 17.4)
+- Xcode 15.3+ project, single app target `Willdo`
+- SQLite3 accessed directly (`import SQLite3`), no ORM
+- No third-party package is actually linked
 
-## Build
-```bash
-npm install
-```
+## Build and run
+The user builds and runs from Xcode: open `Willdo.xcodeproj`, scheme `Willdo`,
+run on simulator or device. Automatic signing, team `UTDH89K28Q`, bundle id
+`myridia.com.Willdo`. There is no `ask.sh`, no test target, and nothing is
+buildable from the CLI in this workspace.
 
-## Run
-Check `package.json` for available scripts or open the HTML entry point.
+Agent rule: edit files only. Do not run `xcodebuild`, `swift`, `git`, or any
+`ask.sh` task.
 
 ## Structure
-- Source files in project root or `src/`
-- `package.json` — dependencies
+- `Willdo/WilldoApp.swift` — `@main`, window shows `NoteView`
+- `Willdo/NoteView.swift` — list, `TextEditor`, title `TextField`, add button,
+  swipe-to-delete, gear link to settings
+- `Willdo/NoteViewModel.swift` — `ObservableObject`; creates `willdo8.sqlite`
+  in Documents, table `willdo(id, _id, _rev, doc)`, CRUD and JSON helpers
+- `Willdo/SettingView.swift` — CouchDB form bound to `@AppStorage` keys `host`,
+  `user`, `password`, `sync_data`; nothing consumes them
+- `Willdo/Note.swift` — `Identifiable, Codable` model (`id: UUID`, `title`,
+  `content`)
+- `Willdo/NotesViewModel.swift` — empty placeholder, **not in the Xcode
+  target**; edits to it do nothing until added to `project.pbxproj`
+- `Willdo/Assets.xcassets` — AccentColor, AppIcon (icon has no image assigned)
 
-## Conventions
+## Data model
+- Table `willdo`: `id` autoincrement, `_id` = note title, `_rev` = reserved for
+  CouchDB revisions (always empty), `doc` = note content.
+- The `Note` struct plus `s2j`/`j2s` are CouchDB scaffolding; encoded JSON is
+  printed and thrown away.
+- Title fallback: first line of content, 25 chars plus `...` if longer.
+
+## Conventions and pitfalls
 - No comments in code unless asked.
+- Keep SQLite schema changes backward-compatible; there is no migration layer.
+- Bind SQL parameters for new queries; `delete(_id:)` currently interpolates.
+- CouchDB credentials belong in the Keychain once sync is implemented, not in
+  `@AppStorage`.
+- `read()` uses column index 2 for all NULL checks instead of 0/1/2.
+- The `aheze/Setting` package reference is unused; do not build new code on it
+  without linking it to the target first.
+- README logo (`willdo.svg`) is in place; keep it the first line of the README.
