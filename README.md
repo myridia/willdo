@@ -27,10 +27,33 @@ README are **not implemented yet** — the settings form only persists values.
 
 ## Build and run
 
-Open `Willdo.xcodeproj` in Xcode, pick the `Willdo` scheme and run on a
+```sh
+./ask.sh
+```
+
+The task menu drives Xcode from the terminal:
+
+| Task | What it does |
+|------|--------------|
+| 1 | Check Xcode, simulators and sqlite3 |
+| 2 | Open `Willdo.xcodeproj` in Xcode |
+| 3 | List available simulators |
+| 4 | Resolve Swift packages |
+| 5 | Build for the simulator |
+| 6 | Build for a device (signing required) |
+| 7 | Create a Release `.xcarchive` |
+| 8 | Build, boot, install and launch on the simulator |
+| 9 | Boot the simulator only |
+| 10–12 | Show the app container, dump notes, copy the database |
+| 13 | Uninstall the app and delete its database |
+| 14 | Remove `build/` and `Willdo` DerivedData |
+
+Simulator selection: booted iPhone first, otherwise the first available one.
+Set `WILLDO_SIM=<udid>` to pin a specific simulator.
+
+You can also open the project directly: pick the `Willdo` scheme and run on a
 simulator or device. Signing is automatic with team `UTDH89K28Q`; change
-`DEVELOPMENT_TEAM` to your own team for device builds. There is no `ask.sh` —
-the project is driven from Xcode.
+`DEVELOPMENT_TEAM` to your own team for device builds.
 
 There are no tests.
 
@@ -46,10 +69,15 @@ There are no tests.
 | `Willdo/NotesViewModel.swift` | Empty placeholder, not part of the Xcode target |
 | `Willdo/Assets.xcassets` | Accent color and app icon catalog |
 | `Willdo.xcodeproj` | Xcode project (one app target, iOS + iPadOS) |
+| `ask.sh` | Task menu |
+| `ask.d/` | One script per task; `lib.sh` holds shared helpers |
 
 ## Data storage
 
-- SQLite database `willdo8.sqlite` in the app's Documents directory.
+- SQLite file created from the Documents URL with
+  `appendingPathExtension("willdo8.sqlite")`, which yields
+  `Documents.willdo8.sqlite` next to the Documents directory (not inside it).
+  Task 10 prints the exact path in the simulator container.
 - Table: `willdo(id INTEGER PRIMARY KEY AUTOINCREMENT, _id TEXT, _rev TEXT, doc TEXT)`.
 - `_id` holds the note title, `doc` holds the content, `_rev` is reserved for
   CouchDB revisions and is always empty today.

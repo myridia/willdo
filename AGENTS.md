@@ -12,10 +12,12 @@ but **no sync code exists yet** — treat sync as unbuilt.
 - No third-party package is actually linked
 
 ## Build and run
-The user builds and runs from Xcode: open `Willdo.xcodeproj`, scheme `Willdo`,
-run on simulator or device. Automatic signing, team `UTDH89K28Q`, bundle id
-`myridia.com.Willdo`. There is no `ask.sh`, no test target, and nothing is
-buildable from the CLI in this workspace.
+The user runs `./ask.sh` (task menu) or opens `Willdo.xcodeproj` in Xcode
+(scheme `Willdo`). Automatic signing, team `UTDH89K28Q`, bundle id
+`myridia.com.Willdo`. No test target.
+
+`ask.d/` holds one script per task, selected by its `# id:` metadata; `lib.sh`
+holds shared helpers and the simulator selection (`WILLDO_SIM` overrides it).
 
 Agent rule: edit files only. Do not run `xcodebuild`, `swift`, `git`, or any
 `ask.sh` task.
@@ -33,10 +35,13 @@ Agent rule: edit files only. Do not run `xcodebuild`, `swift`, `git`, or any
 - `Willdo/NotesViewModel.swift` — empty placeholder, **not in the Xcode
   target**; edits to it do nothing until added to `project.pbxproj`
 - `Willdo/Assets.xcassets` — AccentColor, AppIcon (icon has no image assigned)
+- `ask.sh` — menu; `ask.d/<task>.sh` — one file per task, `ask.d/lib.sh` shared
 
 ## Data model
 - Table `willdo`: `id` autoincrement, `_id` = note title, `_rev` = reserved for
   CouchDB revisions (always empty), `doc` = note content.
+- The file is built with `appendingPathExtension` on the Documents URL, so it
+  lands as `Documents.willdo8.sqlite` next to Documents; task 10 finds it.
 - The `Note` struct plus `s2j`/`j2s` are CouchDB scaffolding; encoded JSON is
   printed and thrown away.
 - Title fallback: first line of content, 25 chars plus `...` if longer.
