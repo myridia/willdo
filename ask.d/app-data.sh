@@ -6,7 +6,10 @@
 
 container=$(app_container)
 printf 'container  %s\n' "$container"
-db=$(find "$container" -maxdepth 2 -type f -name '*willdo8.sqlite' -print -quit)
+db="$container/Documents/willdo8.sqlite"
+if [ ! -f "$db" ]; then
+  db=$(find "$container" -maxdepth 2 -type f -name '*willdo8.sqlite' -print -quit)
+fi
 if [ -n "$db" ]; then
   printf 'database   %s\n' "$db"
 else

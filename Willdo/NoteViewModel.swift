@@ -28,14 +28,30 @@ class NoteViewModel: ObservableObject {
     }
 
     func createDB() -> OpaquePointer? {
-        let filePath = try! FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: false).appendingPathExtension(path)
+        let documents = try! FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let fileURL = documents.appendingPathComponent(path)
+        migrateLegacyDatabase(to: fileURL)
         var db: OpaquePointer? = nil
-        if sqlite3_open(filePath.path, &db) != SQLITE_OK {
+        if sqlite3_open(fileURL.path, &db) != SQLITE_OK {
             print("There is error in creating DB")
             return nil
         }
-        print("Database has been created with path \(path)")
+        print("Database has been created with path \(fileURL.path)")
         return db
+    }
+
+    private func migrateLegacyDatabase(to destination: URL) {
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: destination.path) else { return }
+        let documents = destination.deletingLastPathComponent()
+        let legacy = documents.deletingLastPathComponent().appendingPathComponent("Documents.\(path)")
+        guard fm.fileExists(atPath: legacy.path) else { return }
+        do {
+            try fm.moveItem(at: legacy, to: destination)
+            print("Migrated legacy database to \(destination.path)")
+        } catch {
+            print("Legacy database migration failed: \(error)")
+        }
     }
 
     func execute(_ query: String) {
@@ -261,6 +277,27 @@ extension NoteViewModel {
         sqlite3_finalize(statement)
     }
 
+    func clearSyncState(_ key: String) {
+        let query = "DELETE FROM sync_state WHERE key=?;"
+        var statement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            bindText(statement, 1, key)
+            sqlite3_step(statement)
+        }
+        sqlite3_finalize(statement)
+    }
+
+    @MainActor
+    func resetSyncCursor(message: String = "") {
+        clearSyncState("last_seq")
+        clearSyncState("last_sync_at")
+        clearSyncState("last_server")
+        lastSyncAt = 0
+        if !message.isEmpty {
+            syncMessage = message
+        }
+    }
+
     func isPending(_ id: String) -> Bool {
         let query = "SELECT pending FROM documents WHERE _id=?;"
         var statement: OpaquePointer? = nil
@@ -472,10 +509,19 @@ extension NoteViewModel {
     func sync() async {
         guard !isSyncing else { return }
         Keychain.migrateLegacyPassword()
-        guard let config = CouchDBConfig.load() else {
-            syncMessage = "Set a host and database first"
+        let config: CouchDBConfig
+        do {
+            config = try CouchDBConfig.load()
+        } catch {
+            syncMessage = error.localizedDescription
             return
         }
+
+        let serverKey = config.baseURL.absoluteString + "|" + config.database
+        if syncState("last_server") != serverKey {
+            resetSyncCursor()
+        }
+        setSyncState("last_server", serverKey)
 
         isSyncing = true
         syncMessage = "Syncing…"

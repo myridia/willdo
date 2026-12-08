@@ -106,7 +106,7 @@ change or remove that guard if the repository is renamed.
 | `Willdo/WilldoApp.swift` | `@main` entry point, shows `NoteView` |
 | `Willdo/NoteView.swift` | Note list, search, toolbar, undo banner, detail editor, auto-sync trigger |
 | `Willdo/NoteViewModel.swift` | SQLite document store, add/update/delete/restore, pending count, sync push/pull and conflict handling |
-| `Willdo/SettingView.swift` | CouchDB form (`@AppStorage`, `SecureField`), Keychain password, Sync Now and status |
+| `Willdo/SettingView.swift` | CouchDB form (`@AppStorage`, `SecureField`), Keychain password, Sync Now, Remove Server Settings, privacy/support links |
 | `Willdo/Sync.swift` | Keychain helper, `CouchDBConfig`, `CouchDBClient` (`ensureDatabase`, `changes`, `bulkDocs`, `get`) |
 | `Willdo/Note.swift` | `Note` UI model: `String` id, `title`, `content` |
 | `Willdo/Document.swift` | `Document` sync row and `NoteDocument` JSON body |
@@ -123,10 +123,10 @@ change or remove that guard if the repository is renamed.
 
 ## Data storage
 
-- SQLite file created from the Documents URL with
-  `appendingPathExtension("willdo8.sqlite")`, which yields
-  `Documents.willdo8.sqlite` next to the Documents directory (not inside it).
-  Task 10 prints the exact path in the simulator container.
+- SQLite file is stored inside the app's Documents directory as
+  `Documents/willdo8.sqlite`. On upgrade, an older `Documents.willdo8.sqlite`
+  file stored next to the Documents directory is migrated once. Task 10 prints
+  the exact path in the simulator container.
 - Table `documents(_id TEXT PRIMARY KEY, _rev TEXT, type TEXT, doc TEXT, seq INTEGER, pending INTEGER, deleted INTEGER, updated_at INTEGER)`.
 - `_id` is a lowercase UUID document id; `doc` holds the JSON body, for example
   `{"type":"note","schema":1,"title":"…","content":"…","updated_at":1733318400}`.
@@ -199,9 +199,9 @@ Sync details:
 
 1. Create the CouchDB user/database with whatever admin tooling you prefer. The
    app can create the database itself if the user is allowed to.
-2. In the app: **Settings**, set the host (`https://…` for a remote server, e.g.
-   `http://127.0.0.1:5984` for a local one), database name, username and
-   password, then turn on **Sync Data**.
+2. In the app: **Settings**, set the host (use `https://…` for a remote server;
+   plain `http://` is only accepted for localhost/local-network addresses), the
+   database name, username and password, then turn on **Sync Data**.
 3. Tap **Sync Now**. The toolbar shows an activity indicator while syncing and a
    badge with the number of documents still pending.
 4. The password is stored in the Keychain (service `myridia.com.Willdo`, account
@@ -214,16 +214,15 @@ Sync details:
   Now**. There is no background scheduler or continuous `_changes` feed.
 - Conflicts use whole-document last-write-wins on second-resolution `updated_at`;
   there is no field-level merge or revision history.
-- Remote servers should use HTTPS. No App Transport Security exception is added,
-  so a plain `http://` host only works where ATS permits it (for example a local
-  network server configured by the developer).
+- Remote servers must use HTTPS. Plain `http://` is only accepted for
+  localhost/local-network addresses; no broad ATS exception is configured.
 - `NotesViewModel.swift` is empty and not in the Xcode target, so editing it has
   no effect until it is added to `project.pbxproj`.
 - The `aheze/Setting` Swift package is declared in the project but not linked to
   the target, so it is unused.
-- No unit or UI tests, and the app icon set has no image assigned yet.
-- CI produces an unsigned IPA only; signed App Store/TestFlight builds are not
-  configured.
+- No unit or UI tests. CI produces an unsigned IPA only; signed
+  App Store/TestFlight builds are not configured.
+- App Store publishing checklist and status: `publish_requirements.md`.
 
 ## App page
 

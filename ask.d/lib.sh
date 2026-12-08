@@ -77,7 +77,10 @@ app_container() {
 
 note_database() {
   container=$(app_container)
-  db=$(find "$container" -maxdepth 2 -type f -name '*willdo8.sqlite' -print -quit)
+  db="$container/Documents/willdo8.sqlite"
+  if [ ! -f "$db" ]; then
+    db=$(find "$container" -maxdepth 2 -type f -name '*willdo8.sqlite' -print -quit)
+  fi
   [ -n "$db" ] || fail "willdo8.sqlite not found in $container - add a note in the app first"
   printf '%s' "$db"
 }

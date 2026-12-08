@@ -56,12 +56,12 @@ These are the items that will fail validation or produce a broken review build.
 
 | Item | Requirement | Status |
 |---|---|---|
-| App icon | 1024×1024 PNG, no alpha, no rounded corners | TODO — source art exists (`willdo.svg`); generate and add |
-| Privacy manifest | `PrivacyInfo.xcprivacy`; `UserDefaults` reason `CA92.1` | TODO |
-| Privacy policy URL | Public page, linked in App Store Connect and in Settings | TODO — page to add |
-| Support URL | Public page with contact method | TODO — page to add |
-| Local network purpose string | `NSLocalNetworkUsageDescription` for LAN CouchDB sync | TODO |
-| Encryption declaration | `ITSAppUsesNonExemptEncryption = NO` for standard HTTPS | TODO |
+| App icon | 1024×1024 PNG, no alpha, no rounded corners | Done in repo (generated from `build/icon-source.svg`); review the artwork before submission |
+| Privacy manifest | `PrivacyInfo.xcprivacy`; `UserDefaults` reason `CA92.1` | Done in repo |
+| Privacy policy URL | Public page, linked in App Store Connect and in Settings | Page added and linked in Settings; TODO deploy to GitHub Pages / set App Store Connect |
+| Support URL | Public page with contact method | Page added and linked in Settings; TODO deploy to GitHub Pages / set App Store Connect |
+| Local network purpose string | `NSLocalNetworkUsageDescription` for LAN CouchDB sync | Done in project build settings |
+| Encryption declaration | `ITSAppUsesNonExemptEncryption = NO` for standard HTTPS | Done in project build settings |
 | Distribution signing | Distribution certificate + App Store provisioning profile | TODO — CI is unsigned |
 | Current SDK | Build with the SDK version App Store Connect currently requires | TODO — Xcode 15.2 is likely too old by late 2026 |
 | Screenshots | iPhone 6.9-inch and iPad 13-inch (current App Store sizes) | TODO |
@@ -71,38 +71,38 @@ These are the items that will fail validation or produce a broken review build.
 ## 4. Submission requirements in the repository
 
 ### 4.1 App icon
-- [ ] Add a 1024×1024 PNG to `Willdo/Assets.xcassets/AppIcon.appiconset/`.
-- [ ] Set `filename` in `Contents.json`.
-- [ ] Flatten any transparency; the App Store rejects icons with an alpha channel.
-- [ ] Keep the turtle mark centred and readable at small sizes.
+- [x] Add a 1024×1024 PNG to `Willdo/Assets.xcassets/AppIcon.appiconset/`.
+- [x] Set `filename` in `Contents.json`.
+- [x] Flatten any transparency; the App Store rejects icons with an alpha channel.
+- [ ] Keep the turtle mark centred and readable at small sizes (review).
 
 ### 4.2 Privacy manifest
-- [ ] Add `Willdo/PrivacyInfo.xcprivacy` to the app target.
-- [ ] Declare `NSPrivacyTracking = false`.
-- [ ] Declare `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1`.
-- [ ] Keep `NSPrivacyCollectedDataTypes` empty while the developer does not operate a server.
+- [x] Add `Willdo/PrivacyInfo.xcprivacy` to the app target.
+- [x] Declare `NSPrivacyTracking = false`.
+- [x] Declare `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1`.
+- [x] Keep `NSPrivacyCollectedDataTypes` empty while the developer does not operate a server.
 - [ ] Re-check the manifest if a hosted server, analytics or crash reporting is added.
 
 ### 4.3 Info.plist keys
-- [ ] Add `NSLocalNetworkUsageDescription` explaining that the app connects to the CouchDB server the user configures, including local servers.
-- [ ] Add `ITSAppUsesNonExemptEncryption = NO` while only standard OS/HTTPS encryption is used.
-- [ ] Do not add broad ATS exceptions (`NSAllowsArbitraryLoads`).
+- [x] Add `NSLocalNetworkUsageDescription` explaining that the app connects to the CouchDB server the user configures, including local servers.
+- [x] Add `ITSAppUsesNonExemptEncryption = NO` while only standard OS/HTTPS encryption is used.
+- [x] Do not add broad ATS exceptions (`NSAllowsArbitraryLoads`).
 
 ### 4.4 Privacy and support pages
-- [ ] Add `pages/public/privacy.html`.
-- [ ] Add `pages/public/support.html`.
-- [ ] Link both from the app page footer and from Settings in the app.
+- [x] Add `pages/public/privacy.html`.
+- [x] Add `pages/public/support.html`.
+- [x] Link both from the app page footer and from Settings in the app.
 - [ ] Deploy with the existing Pages workflow.
 - [ ] Confirm both URLs load without authentication.
 
 ### 4.5 Sync security and data
-- [ ] Default a scheme-less host to `https://`.
-- [ ] Allow plain `http://` only for localhost and private/LAN addresses.
-- [ ] Show a clear error when a remote host uses `http://`.
-- [ ] Move the SQLite database into `Documents/` (or Application Support) so it follows the standard backup rules.
-- [ ] Migrate the old `Documents.willdo8.sqlite` file once.
-- [ ] Add a **Remove Server Settings** action that clears host, database, user, password and the sync toggle.
-- [ ] Reset `sync_state.last_seq` when the host or database changes so a different server does not inherit an old cursor.
+- [x] Default a scheme-less host to `https://`.
+- [x] Allow plain `http://` only for localhost and private/LAN addresses.
+- [x] Show a clear error when a remote host uses `http://`.
+- [x] Move the SQLite database into `Documents/` (or Application Support) so it follows the standard backup rules.
+- [x] Migrate the old `Documents.willdo8.sqlite` file once.
+- [x] Add a **Remove Server Settings** action that clears host, database, user, password and the sync toggle.
+- [x] Reset `sync_state.last_seq` when the host or database changes so a different server does not inherit an old cursor.
 
 ### 4.6 Quality and testing
 - [ ] Test create, edit, search, delete and Undo on a clean install.
@@ -235,3 +235,4 @@ Guideline 5.1.1(v) may apply.
 | Date | Change |
 |---|---|
 | 2026-12-04 | Initial publishing requirements, based on the current repository and App Store review checklist. |
+| 2026-12-08 | Implemented icon, privacy manifest, Info.plist keys, privacy/support pages, HTTPS default/local-HTTP validation, DB move/migration, Remove Server Settings, and sync-cursor reset. |

@@ -230,6 +230,23 @@ code {
 
 .hint { color: var(--muted); font-size: .95rem; }
 
+.page {
+  max-width: 800px;
+}
+
+.page h1 {
+  margin: 0 0 .75rem;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.15;
+}
+
+.page h3 {
+  margin: 1rem 0 .25rem;
+  font-size: 1rem;
+}
+
+.page .section p:last-child { margin-bottom: 0; }
+
 footer {
   padding: 1.5rem;
   border-top: 1px solid var(--line);

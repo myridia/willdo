@@ -75,18 +75,48 @@ struct CouchDBConfig {
         UserDefaults.standard.bool(forKey: "sync_data")
     }
 
-    static func load() -> CouchDBConfig? {
+    static func load() throws -> CouchDBConfig {
         let defaults = UserDefaults.standard
         var host = (defaults.string(forKey: "host") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let database = (defaults.string(forKey: "database") ?? "willdo").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !host.isEmpty, !database.isEmpty else { return nil }
-        if !host.contains("://") {
-            host = "http://" + host
+        guard !host.isEmpty, !database.isEmpty else {
+            throw CouchDBError(message: "Set a host and database first")
         }
-        guard let baseURL = URL(string: host) else { return nil }
+        if !host.contains("://") {
+            host = "https://" + host
+        }
+        guard let baseURL = URL(string: host),
+              let scheme = baseURL.scheme?.lowercased() else {
+            throw CouchDBError(message: "Invalid server URL")
+        }
+        if scheme == "http" {
+            guard isLocalHost(baseURL.host) else {
+                throw CouchDBError(message: "Remote servers must use https://. Plain http:// is only allowed for localhost or a local network address.")
+            }
+        } else if scheme != "https" {
+            throw CouchDBError(message: "Server URL must start with https://")
+        }
         let user = defaults.string(forKey: "user") ?? ""
         let password = Keychain.read(Keychain.passwordKey) ?? defaults.string(forKey: "password") ?? ""
         return CouchDBConfig(baseURL: baseURL, database: database, user: user, password: password)
+    }
+
+    private static func isLocalHost(_ host: String?) -> Bool {
+        guard let host = host?.lowercased() else { return false }
+        if host == "localhost" || host == "::1" || host == "0.0.0.0" || host.hasSuffix(".local") {
+            return true
+        }
+        if host.hasPrefix("127.") || host.hasPrefix("10.") || host.hasPrefix("192.168.") {
+            return true
+        }
+        if host.hasPrefix("169.254.") {
+            return true
+        }
+        let parts = host.split(separator: ".")
+        if parts.count == 4, let second = Int(parts[1]), parts[0] == "172", (16...31).contains(second) {
+            return true
+        }
+        return false
     }
 
     func url(path: String, query: [URLQueryItem] = []) -> URL? {

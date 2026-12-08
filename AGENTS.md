@@ -57,17 +57,20 @@ Agent rule: edit files only. Do not run `xcodebuild`, `swift`, `git`, or any
   publishes pending count, sync status and last-sync time, and implements push,
   pull and conflict handling
 - `Willdo/SettingView.swift` — CouchDB form bound to `@AppStorage` keys `host`,
-  `database`, `user`, `sync_data`; password in Keychain; **Sync Now** button and
-  status section
+  `database`, `user`, `sync_data`; password in Keychain; **Sync Now**, status,
+  **Remove Server Settings**, and privacy/support links
 - `Willdo/Sync.swift` — `Keychain`, `CouchDBConfig`, `CouchDBClient`
-  (`ensureDatabase`, `changes`, `bulkDocs`, `get`), `CouchDBError`, `jsonInt64`
+  (`ensureDatabase`, `changes`, `bulkDocs`, `get`), `CouchDBError`, `jsonInt64`;
+  remote hosts default to `https://` and plain `http://` is only allowed for
+  localhost/private-network addresses
 - `Willdo/Note.swift` — `Identifiable` UI model (`id: String`, `title`,
   `content`); `id` is the document `_id`
 - `Willdo/Document.swift` — `Document` sync row and `NoteDocument` JSON body
   (`type`, `schema`, `title`, `content`, `updated_at`)
 - `Willdo/NotesViewModel.swift` — empty placeholder, **not in the Xcode
   target**; edits to it do nothing until added to `project.pbxproj`
-- `Willdo/Assets.xcassets` — AccentColor, AppIcon (icon has no image assigned)
+- `Willdo/PrivacyInfo.xcprivacy` — privacy manifest (`UserDefaults` CA92.1, no tracking)
+- `Willdo/Assets.xcassets` — AccentColor and AppIcon (1024×1024, no alpha)
 - `ask.sh` — menu; `ask.d/<task>.sh` — one file per task, `ask.d/lib.sh` shared
 - `pages/public/` — static app page (`index.html`, `style.css`, `img/willdo.svg`)
 - `.github/workflows/control.yml` — resolves the release tag, calls Pages and iPhone
@@ -97,8 +100,9 @@ Agent rule: edit files only. Do not run `xcodebuild`, `swift`, `git`, or any
   no migration layer is kept. Once the app is in test or production, schema
   changes must ship as incremental migrations that preserve user data. The old
   `willdo` table is dropped on launch while still pre-release.
-- The file is built with `appendingPathExtension` on the Documents URL, so it
-  lands as `Documents.willdo8.sqlite` next to Documents; task 10 finds it.
+- The DB lives inside Documents as `Documents/willdo8.sqlite`. On launch the app
+  migrates a legacy `Documents.willdo8.sqlite` file that was stored next to
+  Documents. Task 10 finds it.
 - Title fallback: first line of content, 25 chars plus `...` if longer.
 
 ## CouchDB document schema
@@ -152,6 +156,10 @@ Agent rule: edit files only. Do not run `xcodebuild`, `swift`, `git`, or any
   so an edit made during the sync stays pending.
 - Never overwrite a locally pending document during a pull unless conflict
   resolution explicitly chooses the remote body because it is newer.
+- When server settings are removed, reset `sync_state.last_seq`/`last_sync_at`/
+  `last_server`. Before syncing, if the configured URL+database differs from
+  `last_server`, reset the cursor so a different server does not inherit an old
+  cursor.
 - The `aheze/Setting` package reference is unused; do not build new code on it
   without linking it to the target first.
 - README logo (`willdo.svg`) is in place; keep it the first line of the README.
@@ -162,3 +170,5 @@ Agent rule: edit files only. Do not run `xcodebuild`, `swift`, `git`, or any
   `-scheme Willdo`.
 - CI builds must stay signing-free by default. Add signing only behind secrets,
   and never commit certificates or provisioning profiles.
+- Keep `publish_requirements.md` as the publishing checklist/status source of
+  truth; update it when submission blockers change.
