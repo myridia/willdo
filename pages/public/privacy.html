@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — willdo</title>
+  <meta name="description" content="Privacy policy for willdo, a local-first notes app with optional CouchDB sync.">
+  <link rel="icon" type="image/svg+xml" href="img/willdo.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">
+      <img src="img/willdo.svg" alt="" width="36" height="36">
+      <span>willdo</span>
+    </a>
+    <nav>
+      <a href="./">App</a>
+      <a href="support.html">Support</a>
+      <a href="https://github.com/veto8/willdo">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <p class="eyebrow">Legal</p>
+    <h1>Privacy Policy</h1>
+    <p class="lead">willdo is a local-first notes app. Your notes are stored on your device. The developer does not run a willdo account service and does not collect your notes.</p>
+    <p class="hint">Last updated: 8 December 2026</p>
+
+    <section class="section">
+      <h2>Data stored on your device</h2>
+      <p>willdo stores your notes locally on your device in a SQLite database. This includes the note title, content, timestamps and sync metadata needed to keep the local copy working.</p>
+      <p>If you configure CouchDB sync, willdo stores the server address, database name, username and sync setting in the app's local settings on your device. The CouchDB password is stored in the iOS Keychain on your device.</p>
+    </section>
+
+    <section class="section">
+      <h2>Optional CouchDB sync</h2>
+      <p>Sync is optional. If you enable it, willdo connects only to the CouchDB server you enter in Settings. Your notes and their sync metadata are sent to that server so the same data can be read by your other devices or by your own CouchDB tools.</p>
+      <p>The developer of willdo does not receive this data unless you choose a server operated by the developer. The current app is designed for a server you control.</p>
+      <p>Remote servers must use HTTPS. Plain HTTP is allowed only for localhost or local-network addresses for development and local use.</p>
+    </section>
+
+    <section class="section">
+      <h2>Data the developer collects</h2>
+      <p>The developer does not collect analytics, advertising identifiers, crash reports, location data, contacts, photos or your notes through the app.</p>
+      <p>The app does not use third-party advertising SDKs or third-party analytics SDKs.</p>
+    </section>
+
+    <section class="section">
+      <h2>Accounts and deletion</h2>
+      <p>willdo does not create an app account. The username and password fields in Settings are credentials for the CouchDB server you choose.</p>
+      <p>You can remove the saved server settings from the device at any time in Settings using <strong>Remove Server Settings</strong>. This removes the server address, database name, username, password and sync setting from the device. It does not delete local notes and it does not delete data on your CouchDB server.</p>
+      <p>To delete local notes, delete them in the app. To delete data stored on your own CouchDB server, use your server's normal administration tools.</p>
+    </section>
+
+    <section class="section">
+      <h2>Children's privacy</h2>
+      <p>willdo is a general-purpose notes app. It does not knowingly collect personal information from children.</p>
+    </section>
+
+    <section class="section">
+      <h2>Changes</h2>
+      <p>If this policy changes, the updated version will be published on this page with a new date.</p>
+    </section>
+
+    <section class="section">
+      <h2>Contact</h2>
+      <p>For privacy questions or support, use the project issue tracker: <a href="https://github.com/veto8/willdo/issues">github.com/veto8/willdo/issues</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    willdo · <a href="./">App</a> · <a href="privacy.html">Privacy</a> · <a href="support.html">Support</a> · <a href="https://github.com/veto8/willdo">GitHub</a>
+  </footer>
+</body>
+</html>

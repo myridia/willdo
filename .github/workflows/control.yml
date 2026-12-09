@@ -1,0 +1,43 @@
+name: Build Control
+on:
+  push:
+    branches: ["main"]
+    tags:
+      - '*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to upload to (leave empty to use the default tag)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+  packages: none
+  pages: write
+  id-token: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - id: resolve
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="$INPUT_TAG"
+          if [ -z "$tag" ] && [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="${GITHUB_REF#refs/tags/}"
+          fi
+          if [ -z "$tag" ]; then
+            tag='v0.1.0'
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  pages:  { if: "github.repository_owner == 'veto8'", uses: ./.github/workflows/pages.yml, secrets: inherit }
+  iphone: { if: "github.repository_owner == 'veto8'", needs: tag, uses: ./.github/workflows/iphone.yml, secrets: inherit, with: { tag: "${{ needs.tag.outputs.tag }}" } }

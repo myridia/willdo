@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support — willdo</title>
+  <meta name="description" content="Support information for willdo.">
+  <link rel="icon" type="image/svg+xml" href="img/willdo.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">
+      <img src="img/willdo.svg" alt="" width="36" height="36">
+      <span>willdo</span>
+    </a>
+    <nav>
+      <a href="./">App</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/veto8/willdo">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <p class="eyebrow">Support</p>
+    <h1>willdo support</h1>
+    <p class="lead">willdo is a small local-first notes app for iPhone and iPad. Notes are saved on your device and can optionally sync to a CouchDB server you control.</p>
+
+    <section class="section">
+      <h2>Contact</h2>
+      <p>Report a problem or ask a question on GitHub: <a href="https://github.com/veto8/willdo/issues">github.com/veto8/willdo/issues</a>.</p>
+      <p>When reporting a sync issue, include the app version, iOS version, and the error message shown in Settings. Do not share your password.</p>
+    </section>
+
+    <section class="section">
+      <h2>Common questions</h2>
+      <h3>Do I need an account?</h3>
+      <p>No. willdo works locally without an account. CouchDB sync is optional and uses credentials for your own CouchDB server.</p>
+
+      <h3>Where are my notes stored?</h3>
+      <p>Notes are stored locally on your device. If you enable sync, they are also sent to the CouchDB server you configure.</p>
+
+      <h3>Why does sync fail?</h3>
+      <p>Check the host, database name, username and password in Settings. Remote servers must use <code>https://</code>. Plain <code>http://</code> is only allowed for localhost or local-network addresses. The Sync screen shows the last error message.</p>
+
+      <h3>How do I remove server settings?</h3>
+      <p>Open Settings and tap <strong>Remove Server Settings</strong>. This clears the saved server configuration from the device but does not delete local notes or data on your server.</p>
+
+      <h3>How do I delete a note?</h3>
+      <p>Swipe left on a note in the list. Use Undo immediately after deletion if needed.</p>
+    </section>
+
+    <section class="section">
+      <h2>Privacy</h2>
+      <p>Read the <a href="privacy.html">Privacy Policy</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    willdo · <a href="./">App</a> · <a href="privacy.html">Privacy</a> · <a href="support.html">Support</a> · <a href="https://github.com/veto8/willdo">GitHub</a>
+  </footer>
+</body>
+</html>

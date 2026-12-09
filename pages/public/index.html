@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>willdo — notes on iPhone and iPad</title>
+  <meta name="description" content="willdo is a small SwiftUI note-taking app for iPhone and iPad. Notes are stored locally in SQLite and sync to CouchDB.">
+  <link rel="icon" type="image/svg+xml" href="img/willdo.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">
+      <img src="img/willdo.svg" alt="" width="36" height="36">
+      <span>willdo</span>
+    </a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#status">Status</a>
+      <a href="#schema">Schema</a>
+      <a href="#build">Build</a>
+      <a href="https://github.com/veto8/willdo">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img class="hero-icon" src="img/willdo.svg" alt="willdo icon" width="132" height="132">
+      <div class="hero-copy">
+        <p class="eyebrow">SwiftUI · iOS · SQLite · CouchDB</p>
+        <h1>willdo</h1>
+        <p class="lead">
+          A small note app for iPhone and iPad. Write a title and some text,
+          edit it later, search it, and delete it with a swipe. Notes live in
+          SQLite and sync to your own CouchDB server.
+        </p>
+        <p class="badge">Prototype — local notes with edit, search, undo and CouchDB sync</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/veto8/willdo">View source</a>
+          <a class="button" href="https://github.com/veto8/willdo#readme">README</a>
+          <a class="button" href="#status">What works</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <h2>What it does</h2>
+      <div class="cards">
+        <article>
+          <h3>Notes with a title</h3>
+          <p>Write a title and a body. Leave the title empty and the first non-empty line of the body becomes the title, cut to 25 characters.</p>
+        </article>
+        <article>
+          <h3>Create and edit</h3>
+          <p>Tap a note to open the full editor, change the title or body, then Save. New notes open from the + button.</p>
+        </article>
+        <article>
+          <h3>Grouped list</h3>
+          <p>Notes are grouped into Today, This Week and Earlier, showing the title, a body snippet and a relative date. A toolbar badge shows notes waiting to sync.</p>
+        </article>
+        <article>
+          <h3>Search</h3>
+          <p>Filter notes by title and content from the search field at the top of the list.</p>
+        </article>
+        <article>
+          <h3>Swipe to delete</h3>
+          <p>Remove a note with a swipe. The document is marked deleted for sync, and an Undo banner restores it.</p>
+        </article>
+        <article>
+          <h3>Local SQLite storage</h3>
+          <p>Notes live in <code>willdo8.sqlite</code> inside the app container. No account and no network are needed for local notes.</p>
+        </article>
+        <article>
+          <h3>CouchDB sync</h3>
+          <p>Push pending documents with <code>_bulk_docs</code>, pull changes with <code>_changes?since=…</code>, and sync on launch, on returning to the foreground, or from Sync Now.</p>
+        </article>
+        <article>
+          <h3>Conflict handling</h3>
+          <p>Local edits are never overwritten by a pull. On a push conflict the newer <code>updated_at</code> wins; ties keep the local edit. Deletes stay as tombstones.</p>
+        </article>
+        <article>
+          <h3>Keychain password</h3>
+          <p>The CouchDB password is stored in the Keychain; host, database, user and the sync toggle stay in UserDefaults.</p>
+        </article>
+        <article>
+          <h3>Native SwiftUI</h3>
+          <p>One Xcode target for iPhone and iPad with automatic signing. No third-party UI framework is actually used.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="status">
+      <h2>Status</h2>
+      <div class="split">
+        <div>
+          <h3>Works today</h3>
+          <ul>
+            <li>Create a note with title and content</li>
+            <li>Edit an existing note and Save</li>
+            <li>Grouped list with search and relative dates</li>
+            <li>Swipe to delete with Undo</li>
+            <li>Read and write notes in SQLite</li>
+            <li>CouchDB push/pull with a stored <code>last_seq</code></li>
+            <li>Keychain password and a Sync Now screen</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Not implemented yet</h3>
+          <ul>
+            <li>Background sync or a continuous changes feed</li>
+            <li>Field-level merge; conflicts are whole-document last-write-wins</li>
+            <li>The App Store account promised in early drafts</li>
+            <li>Automated tests and signed App Store releases</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="schema">
+      <h2>CouchDB document schema</h2>
+      <p class="lead">The database name is configurable (default <code>willdo</code>) and is created on the first sync if it does not exist. Each note is one CouchDB document:</p>
+      <pre><code>{
+  "_id": "8f14e45f-ceea-467f-a8e7-118c1e0e0f0f",
+  "_rev": "3-7a1d9c2b4e6f8a0c1d3e5f7a9b1c3d5e",
+  "type": "note",
+  "schema": 1,
+  "title": "Groceries",
+  "content": "Milk\neggs\nbread",
+  "updated_at": 1733318400
+}</code></pre>
+      <table class="schema-table">
+        <thead>
+          <tr><th>Field</th><th>Type</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>_id</code></td><td>string</td><td>Document id. App-created notes use a lowercase UUID.</td></tr>
+          <tr><td><code>_rev</code></td><td>string</td><td>CouchDB revision, assigned by the server.</td></tr>
+          <tr><td><code>type</code></td><td>string</td><td>Document kind. Currently only <code>note</code>; future types add values, not tables.</td></tr>
+          <tr><td><code>schema</code></td><td>integer</td><td>Body schema version, currently <code>1</code>.</td></tr>
+          <tr><td><code>title</code></td><td>string</td><td>Display title, filled from the first non-empty content line when left blank.</td></tr>
+          <tr><td><code>content</code></td><td>string</td><td>Note body, plain text with <code>\n</code> line breaks.</td></tr>
+          <tr><td><code>updated_at</code></td><td>integer</td><td>Unix seconds, used by the conflict rule.</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">A deletion is a tombstone, not a real delete: <code>{"_id":"…","_rev":"…","_deleted":true}</code>. Push sends <code>_bulk_docs</code>, pull reads <code>_changes?include_docs=true&amp;since={last_seq}</code>, and the opaque sequence is stored in <code>sync_state</code>.</p>
+    </section>
+
+    <section class="section" id="build">
+      <h2>Build it</h2>
+      <pre><code>git clone https://github.com/veto8/willdo.git
+cd willdo
+./ask.sh          # task 1: check Xcode, simulators and sqlite3
+                  # task 5: build the simulator app
+                  # task 8: build, install and launch it</code></pre>
+      <p class="hint">Requires macOS with Xcode 15.2 or newer and an iOS simulator runtime. Simulator builds need no signing; device builds use your own team. GitHub Actions runs the same build plus an unsigned IPA on every push to <code>main</code>.</p>
+    </section>
+  </main>
+
+  <footer>
+    willdo · <a href="privacy.html">Privacy</a> · <a href="support.html">Support</a> · <a href="https://github.com/veto8/willdo">veto8/willdo</a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,104 @@
+name: iPhone
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (leave empty to skip release)'
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release tag from caller (leave empty to use pushed tag)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+  packages: none
+
+jobs:
+  Build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Resolve packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Willdo.xcodeproj -scheme Willdo
+
+      - name: Build simulator app
+        run: |
+          xcodebuild -project Willdo.xcodeproj -scheme Willdo \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+      - name: Archive device app (unsigned)
+        run: |
+          xcodebuild -project Willdo.xcodeproj -scheme Willdo \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Willdo.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            SKIP_INSTALL=NO archive
+
+      - name: Package artifacts
+        run: |
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          cp -R build/Willdo.xcarchive/Products/Applications/Willdo.app build/Payload/
+          (cd build && zip -qry Willdo-unsigned.ipa Payload)
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/Build/Products/Debug-iphonesimulator/Willdo.app \
+            build/Willdo-simulator.zip
+          if [ -d build/Willdo.xcarchive/dSYMs/Willdo.app.dSYM ]; then
+            ditto -c -k --sequesterRsrc --keepParent \
+              build/Willdo.xcarchive/dSYMs/Willdo.app.dSYM \
+              build/Willdo.dSYM.zip
+          fi
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: willdo-ios
+          path: |
+            build/Willdo-unsigned.ipa
+            build/Willdo-simulator.zip
+            build/Willdo.dSYM.zip
+          if-no-files-found: warn
+
+      - name: Resolve release tag
+        id: release
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="$INPUT_TAG"
+          if [ -z "$tag" ] && [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="${GITHUB_REF#refs/tags/}"
+          fi
+          if [ -z "$tag" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "No release tag (not a tag push and no tag input); skipping release"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Release
+        if: steps.release.outputs.publish == 'true'
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: 'build/Willdo-{unsigned.ipa,simulator.zip}'
+          tag: ${{ steps.release.outputs.tag }}
+          overwrite: true
+          file_glob: true
