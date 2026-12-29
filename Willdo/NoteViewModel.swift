@@ -7,6 +7,7 @@
 import Foundation
 import SwiftUI
 import SQLite3
+import CouchDBSyncKit
 
 private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
@@ -16,6 +17,7 @@ class NoteViewModel: ObservableObject {
     @Published var isSyncing = false
     @Published var syncMessage = ""
     @Published var lastSyncAt: Int64 = 0
+    @Published var cachedPassword: String = ""
     var db: OpaquePointer?
     var path: String = "willdo8.sqlite"
 
@@ -175,6 +177,7 @@ class NoteViewModel: ObservableObject {
         let now = insert_note(id: id, title: title, content: content, pending: true)
         notes.insert(Note(id: id, title: title, content: content, updatedAt: now), at: 0)
         refresh_pending()
+        autosync()
     }
 
     func update_note(id: String, title: String, content: String) {
@@ -208,6 +211,7 @@ class NoteViewModel: ObservableObject {
             read()
         }
         refresh_pending()
+        autosync()
     }
 
     func delete(_ notes: [Note]) {
@@ -217,6 +221,7 @@ class NoteViewModel: ObservableObject {
         let ids = Set(notes.map { $0.id })
         self.notes.removeAll { ids.contains($0.id) }
         refresh_pending()
+        autosync()
     }
 
     func restore(_ notes: [Note]) {
@@ -234,6 +239,20 @@ class NoteViewModel: ObservableObject {
         }
         read()
         refresh_pending()
+        autosync()
+    }
+
+    private func autosync() {
+        Task { await syncIfEnabled() }
+    }
+
+    private func jsonInt64(_ value: Any?) -> Int64? {
+        if let n = value as? Int64 { return n }
+        if let n = value as? Int { return Int64(n) }
+        if let n = value as? Double { return Int64(n) }
+        if let n = value as? NSNumber { return n.int64Value }
+        if let s = value as? String { return Int64(s) }
+        return nil
     }
 
     private func normalizedTitle(_ title: String, content: String) -> String {
@@ -247,6 +266,112 @@ class NoteViewModel: ObservableObject {
             return String(first[..<end]) + "..."
         }
         return first
+    }
+
+    func allDocuments() -> [Document] {
+        var rows: [Document] = []
+        let query = "SELECT _id,_rev,type,doc,seq,pending,deleted,updated_at FROM documents ORDER BY updated_at DESC;"
+        var statement: OpaquePointer? = nil
+        guard sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK else { return rows }
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let idText = sqlite3_column_text(statement, 0),
+                  let typeText = sqlite3_column_text(statement, 2),
+                  let docText = sqlite3_column_text(statement, 3) else { continue }
+            let seq: Int64? = sqlite3_column_type(statement, 4) == SQLITE_NULL ? nil : sqlite3_column_int64(statement, 4)
+            rows.append(Document(
+                id: String(cString: idText),
+                rev: sqlite3_column_text(statement, 1).map { String(cString: $0) } ?? "",
+                type: String(cString: typeText),
+                doc: String(cString: docText),
+                seq: seq,
+                pending: sqlite3_column_int(statement, 5) != 0,
+                deleted: sqlite3_column_int(statement, 6) != 0,
+                updatedAt: sqlite3_column_int64(statement, 7)
+            ))
+        }
+        sqlite3_finalize(statement)
+        return rows
+    }
+
+    func exportDocumentsData() throws -> Data {
+        let docs = allDocuments().map { row -> [String: Any] in
+            var body: Any = row.doc
+            if let data = row.doc.data(using: .utf8),
+               let parsed = try? JSONSerialization.jsonObject(with: data) {
+                body = parsed
+            }
+            return [
+                "_id": row.id,
+                "_rev": row.rev,
+                "type": row.type,
+                "doc": body,
+                "deleted": row.deleted,
+                "updated_at": row.updatedAt
+            ]
+        }
+        let payload: [String: Any] = [
+            "format": "willdo.export.v1",
+            "exported_at": Int64(Date().timeIntervalSince1970),
+            "documents": docs
+        ]
+        return try JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys])
+    }
+
+    @discardableResult
+    func importDocumentsData(_ data: Data) throws -> Int {
+        let object = try JSONSerialization.jsonObject(with: data)
+        let items: [[String: Any]]
+        if let dict = object as? [String: Any], let docs = dict["documents"] as? [[String: Any]] {
+            items = docs
+        } else if let docs = object as? [[String: Any]] {
+            items = docs
+        } else {
+            throw CouchDBError(message: "Invalid import file format")
+        }
+
+        var imported = 0
+        for item in items {
+            guard let id = item["_id"] as? String, !id.isEmpty else { continue }
+            let type = item["type"] as? String ?? "note"
+            let rev = item["_rev"] as? String ?? ""
+            let deleted = (item["deleted"] as? Bool) ?? false
+            let updatedAt = jsonInt64(item["updated_at"]) ?? Int64(Date().timeIntervalSince1970)
+            let docValue = item["doc"] ?? item
+            let docData: Data
+            if let dict = docValue as? [String: Any] {
+                var body = dict
+                body["updated_at"] = updatedAt
+                body["type"] = body["type"] as? String ?? type
+                docData = (try? JSONSerialization.data(withJSONObject: body)) ?? Data("{}".utf8)
+            } else if let str = docValue as? String {
+                docData = Data(str.utf8)
+            } else {
+                docData = Data("{}".utf8)
+            }
+            let doc = String(data: docData, encoding: .utf8) ?? "{}"
+
+            let query = "INSERT OR REPLACE INTO documents (_id,_rev,type,doc,seq,pending,deleted,updated_at) VALUES (?,?,?,?,NULL,1,?,?);"
+            var statement: OpaquePointer? = nil
+            if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+                bindText(statement, 1, id)
+                bindText(statement, 2, rev)
+                bindText(statement, 3, type)
+                bindText(statement, 4, doc)
+                sqlite3_bind_int(statement, 5, deleted ? 1 : 0)
+                sqlite3_bind_int64(statement, 6, updatedAt)
+                if sqlite3_step(statement) == SQLITE_DONE {
+                    imported += 1
+                }
+            }
+            sqlite3_finalize(statement)
+        }
+
+        read()
+        refresh_pending()
+        if imported > 0 {
+            autosync()
+        }
+        return imported
     }
 }
 
@@ -367,7 +492,7 @@ extension NoteViewModel {
     }
 
     func setRev(id: String, rev: String, expectedUpdatedAt: Int64) {
-        let query = "UPDATE documents SET _rev=?, pending=CASE WHEN updated_at=? THEN 0 ELSE pending END WHERE _id=?;"
+        let query = "UPDATE documents SET _rev=?, pending=CASE WHEN updated_at<=? THEN 0 ELSE pending END WHERE _id=?;"
         var statement: OpaquePointer? = nil
         if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
             bindText(statement, 1, rev)
@@ -444,13 +569,23 @@ extension NoteViewModel {
         let results = try await client.bulkDocs(docs)
         var retry: [[String: Any]] = []
 
+        var pushErrors: [String] = []
         for result in results {
             guard let id = result["id"] as? String, let row = byID[id] else { continue }
             if let rev = result["rev"] as? String, (result["ok"] as? Bool) == true {
                 setRev(id: id, rev: rev, expectedUpdatedAt: row.updatedAt)
                 continue
             }
-            guard (result["error"] as? String) == "conflict" else { continue }
+            let err = result["error"] as? String ?? "unknown"
+            guard err == "conflict" else {
+                let reason = result["reason"] as? String
+                if let reason = reason {
+                    pushErrors.append("\(err): \(reason)")
+                } else {
+                    pushErrors.append(err)
+                }
+                continue
+            }
 
             if let remote = try await client.get(id: id), let remoteRev = remote["_rev"] as? String {
                 let remoteUpdated = jsonInt64(remote["updated_at"]) ?? 0
@@ -478,8 +613,21 @@ extension NoteViewModel {
                 guard let id = result["id"] as? String, let row = byID[id] else { continue }
                 if let rev = result["rev"] as? String, (result["ok"] as? Bool) == true {
                     setRev(id: id, rev: rev, expectedUpdatedAt: row.updatedAt)
+                } else {
+                    let err = result["error"] as? String ?? "unknown"
+                    let reason = result["reason"] as? String
+                    if let reason = reason {
+                        pushErrors.append("\(err): \(reason)")
+                    } else {
+                        pushErrors.append(err)
+                    }
                 }
             }
+        }
+
+        if !pushErrors.isEmpty {
+            let unique = Array(Set(pushErrors)).sorted()
+            throw CouchDBError(message: "Push failed for \(pending.count) pending document(s): \(unique.joined(separator: "; "))")
         }
     }
 
@@ -506,15 +654,20 @@ extension NoteViewModel {
     }
 
     @MainActor
-    func sync() async {
+    func sync(passwordOverride: String? = nil) async {
         guard !isSyncing else { return }
         Keychain.migrateLegacyPassword()
+        let override = (passwordOverride ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let effectiveOverride = override.isEmpty ? (cachedPassword.isEmpty ? nil : cachedPassword) : override
         let config: CouchDBConfig
         do {
-            config = try CouchDBConfig.load()
+            config = try CouchDBConfig.load(passwordOverride: effectiveOverride)
         } catch {
             syncMessage = error.localizedDescription
             return
+        }
+        if !config.password.isEmpty {
+            cachedPassword = config.password
         }
 
         let serverKey = config.baseURL.absoluteString + "|" + config.database
@@ -524,19 +677,32 @@ extension NoteViewModel {
         setSyncState("last_server", serverKey)
 
         isSyncing = true
-        syncMessage = "Syncing…"
+        if !config.user.isEmpty && config.password.isEmpty {
+            syncMessage = "Syncing… (username is set but password is empty)"
+        } else {
+            syncMessage = "Syncing…"
+        }
         let client = CouchDBClient(config: config)
 
         do {
             try await client.ensureDatabase()
-            try await push(client)
+            var pushError: Error? = nil
+            do {
+                try await push(client)
+            } catch {
+                pushError = error
+            }
             try await pull(client)
             let now = Int64(Date().timeIntervalSince1970)
             setSyncState("last_sync_at", String(now))
             lastSyncAt = now
             read()
             refresh_pending()
-            syncMessage = pendingCount == 0 ? "Synced" : "Synced — \(pendingCount) pending"
+            if let pushError = pushError {
+                syncMessage = "Pulled remote changes, but push failed: \(pushError.localizedDescription)\n\n\(client.lastRequestInfo)"
+            } else {
+                syncMessage = (pendingCount == 0 ? "Synced" : "Synced — \(pendingCount) pending") + "\n\n\(client.lastRequestInfo)"
+            }
         } catch {
             syncMessage = error.localizedDescription
             read()

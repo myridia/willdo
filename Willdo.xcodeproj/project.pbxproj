@@ -102,6 +102,7 @@
 			);
 			name = Willdo;
 			packageProductDependencies = (
+				DEAAA0032F00000100000001 /* CouchDBSyncKit */,
 			);
 			productName = Willdo;
 			productReference = DEEC03FF2B67AB81006D219B /* Willdo.app */;
@@ -133,6 +134,7 @@
 			mainGroup = DEEC03F62B67AB81006D219B;
 			packageReferences = (
 				DE05584E2C7683F000488BFF /* XCRemoteSwiftPackageReference "Setting" */,
+				DEAAA0012F00000100000001 /* XCLocalSwiftPackageReference "Packages/CouchDBSyncKit" */,
 			);
 			productRefGroup = DEEC04002B67AB81006D219B /* Products */;
 			projectDirPath = "";
@@ -380,6 +382,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		DEAAA0012F00000100000001 /* XCLocalSwiftPackageReference "Packages/CouchDBSyncKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/CouchDBSyncKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		DE05584E2C7683F000488BFF /* XCRemoteSwiftPackageReference "Setting" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -390,6 +399,14 @@
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		DEAAA0032F00000100000001 /* CouchDBSyncKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DEAAA0012F00000100000001 /* XCLocalSwiftPackageReference "Packages/CouchDBSyncKit" */;
+			productName = CouchDBSyncKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = DEEC03F72B67AB81006D219B /* Project object */;
 }
